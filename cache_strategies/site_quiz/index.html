@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cache Strategies — Matching Quiz</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, sans-serif;
+        --bg: #ffffff;
+        --panel: #ffffff;
+        --line: rgba(20, 30, 50, 0.12);
+        --line-strong: rgba(20, 30, 50, 0.22);
+        --ink: #16202e;
+        --muted: #57667d;
+        --accent: #c97824;
+        --accent-soft: rgba(201, 120, 36, 0.16);
+        --ack: #1b8592;
+        --focus: #2f6fed;
+        background: var(--bg);
+        color: var(--ink);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 32px 20px;
+      }
+      main {
+        max-width: 1100px;
+        margin: auto;
+      }
+      h1 {
+        margin-bottom: 8px;
+        font-size: clamp(1.6rem, 4vw, 2.4rem);
+      }
+      p {
+        line-height: 1.6;
+        color: var(--muted);
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 560px;
+        margin: 24px 0;
+        table-layout: fixed;
+      }
+      th,
+      td {
+        border: 1px solid var(--line-strong);
+        padding: 12px;
+        vertical-align: top;
+      }
+      thead th {
+        background: #eaf0f8;
+        color: #263b59;
+        text-align: left;
+      }
+      th:first-child {
+        width: 20%;
+      }
+      tbody th {
+        text-align: left;
+        padding-top: 24px;
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+        color: inherit;
+        border: 1px solid var(--line-strong);
+        border-radius: 10px;
+        background: var(--panel);
+        padding: 12px 16px;
+      }
+      button:hover {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+      button:focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 3px;
+      }
+      .cell {
+        width: 100%;
+        min-height: 160px;
+        text-align: left;
+        line-height: 1.65;
+        white-space: pre-line;
+      }
+      .empty {
+        color: var(--muted);
+        border-style: dashed;
+      }
+      .selected {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        box-shadow: 0 0 0 2px var(--accent);
+      }
+      .correct {
+        border-color: var(--ack);
+        background: rgba(27, 133, 146, 0.12);
+      }
+      .incorrect,
+      .incorrect:hover {
+        border-color: #d14343;
+        background: #fde8e8;
+        color: #a12020;
+      }
+      .feedback {
+        display: block;
+        font-weight: 700;
+        margin-top: 10px;
+      }
+      .answers {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+        gap: 12px;
+      }
+      [draggable="true"] {
+        cursor: grab;
+      }
+      .drag-over {
+        outline: 3px dashed var(--accent);
+        outline-offset: -3px;
+        background: var(--accent-soft);
+      }
+      .answers {
+        min-height: 100px;
+        padding: 8px;
+        border: 1px dashed var(--line-strong);
+        border-radius: 10px;
+      }
+      .answer {
+        text-align: left;
+        line-height: 1.65;
+        white-space: pre-line;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 24px;
+      }
+      .primary {
+        color: var(--accent);
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+      .hint {
+        font-size: 0.9rem;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        button {
+          transition:
+            background 0.15s,
+            border-color 0.15s;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Cache Strategies Quiz</h1>
+      <p>
+        ลากคำตอบด้านล่างไปวางในช่อง Pros หรือ Cons ที่ตรงกันให้ครบทั้ง 6 ช่อง
+      </p>
+      <div class="table-wrap">
+        <table aria-label="Cache strategy matching quiz">
+          <thead>
+            <tr>
+              <th scope="col">Sync Strategies</th>
+              <th scope="col">Pros</th>
+              <th scope="col">Cons</th>
+            </tr>
+          </thead>
+          <tbody id="board"></tbody>
+        </table>
+      </div>
+      <h2>ตัวเลือก</h2>
+      <div class="answers" id="answers" aria-label="Available answers"></div>
+      <div class="actions">
+        <button class="primary" id="check">ตรวจคำตอบ</button>
+        <button id="reset">เริ่มใหม่</button>
+      </div>
+    </main>
+    <script>
+      // Contents from cache_table.md; each answer represents one complete table cell.
+      const strategies = ["Sync on read", "Sync on write", "Sync periodically"];
+      const content = [
+        "เพิ่มเข้าไปในระบบเดิมได้ง่าย",
+        "Cache stampede: ถ้ามีตัวนึงที่ยังไม่มี Cache แต่คนเข้ามาอ่านพร้อมกันเยอะมาก อาจจะถล่มต้นทางได้",
+        "Cache กับ SOT มี Lag น้อยมาก หรืออาจจะไม่มีเลยถ้าการันตี Atomicity ได้",
+        "Performance on write: ต้องรอเขียนสองที่ให้เสร็จ\n\nพัฒนา On top of legacy ยาก ต้องดักทุก Write ซึ่งอาจจะมาจากหลายที่",
+        "Predictable รู้ว่าเวลาจะห่างกันเท่าไหร่\n\nรู้ว่าน่าจะ Increase workload เยอะประมาณไหน (เช่น ทุกๆ 4 วินาที)\n\nสามารถอุ่นโหลด Cache ที่รู้ล่วงหน้าว่าคนจะเข้ามาอ่านพร้อมกันได้",
+        "Lag time\n\nต้องดูให้ดีกว่าของที่ Sync มา คือของที่ Read workload ที่ใช้บ่อยต้องการ",
+      ];
+      const board = document.getElementById("board");
+      const bank = document.getElementById("answers");
+      let placements, order, selected, checked;
+
+      function makeDraggable(element, id) {
+        element.draggable = true;
+        element.addEventListener("dragstart", (event) => {
+          event.dataTransfer.setData("text/plain", String(id));
+          event.dataTransfer.effectAllowed = "move";
+        });
+      }
+
+      function makeDropTarget(element, index) {
+        element.addEventListener("dragover", (event) => {
+          if (!event.dataTransfer.types.includes("text/plain")) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "move";
+          element.classList.add("drag-over");
+        });
+        element.addEventListener("dragleave", (event) => {
+          if (!element.contains(event.relatedTarget))
+            element.classList.remove("drag-over");
+        });
+        element.addEventListener("drop", (event) => {
+          event.preventDefault();
+          element.classList.remove("drag-over");
+          const value = event.dataTransfer.getData("text/plain");
+          if (!/^[0-5]$/.test(value)) return;
+          const id = Number(value);
+          placements = placements.map((answer) =>
+            answer === id ? null : answer,
+          );
+          if (index !== null) placements[index] = id;
+          selected = null;
+          checked = false;
+          render();
+        });
+        element.addEventListener("dragend", () => {
+          document
+            .querySelectorAll(".drag-over")
+            .forEach((target) => target.classList.remove("drag-over"));
+        });
+      }
+
+      makeDropTarget(bank, null);
+      document.addEventListener("dragend", () => {
+        document
+          .querySelectorAll(".drag-over")
+          .forEach((target) => target.classList.remove("drag-over"));
+      });
+
+      function render() {
+        board.replaceChildren();
+        strategies.forEach((strategy, row) => {
+          const tr = document.createElement("tr");
+          const heading = document.createElement("th");
+          heading.scope = "row";
+          heading.textContent = strategy;
+          tr.append(heading);
+          ["Pros", "Cons"].forEach((type, column) => {
+            const index = row * 2 + column;
+            const answer = placements[index];
+            const td = document.createElement("td");
+            const button = document.createElement("button");
+            button.className = "cell" + (answer === null ? " empty" : "");
+            button.textContent =
+              answer === null ? "+ Drop answer here" : content[answer];
+            makeDropTarget(button, index);
+            if (answer !== null) makeDraggable(button, answer);
+            button.setAttribute(
+              "aria-label",
+              strategy + ", " + type + ": " + button.textContent,
+            );
+            if (checked && answer !== null) {
+              const correct = answer === index;
+              button.classList.add(correct ? "correct" : "incorrect");
+              const feedback = document.createElement("span");
+              feedback.className = "feedback";
+              feedback.textContent = correct
+                ? "✓ Correct / ถูกต้อง"
+                : "✗ Try again / ลองใหม่";
+              button.append(feedback);
+            }
+            button.onclick = () => {
+              if (selected === null && answer === null) {
+                return;
+              }
+              if (selected !== null) {
+                placements = placements.map((value) =>
+                  value === selected ? null : value,
+                );
+              }
+              placements[index] = selected;
+              selected = null;
+              checked = false;
+              render();
+              board.querySelectorAll(".cell")[index].focus();
+            };
+            td.append(button);
+            tr.append(td);
+          });
+          board.append(tr);
+        });
+        bank.replaceChildren();
+        order
+          .filter((id) => !placements.includes(id))
+          .forEach((id) => {
+            const button = document.createElement("button");
+            button.className = "answer" + (selected === id ? " selected" : "");
+            button.textContent = content[id];
+            button.dataset.id = id;
+            makeDraggable(button, id);
+            button.setAttribute("aria-pressed", String(selected === id));
+            button.onclick = () => {
+              selected = selected === id ? null : id;
+              render();
+              bank.querySelector('[data-id="' + id + '"]').focus();
+            };
+            bank.append(button);
+          });
+      }
+
+      document.getElementById("check").onclick = () => {
+        checked = true;
+        render();
+      };
+
+      function newGame() {
+        placements = Array(6).fill(null);
+        selected = null;
+        checked = false;
+        order = content.map((_, index) => index);
+        for (let i = order.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [order[i], order[j]] = [order[j], order[i]];
+        }
+        render();
+      }
+      document.getElementById("reset").onclick = newGame;
+      newGame();
+    </script>
+  </body>
+</html>
