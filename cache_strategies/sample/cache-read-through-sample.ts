@@ -6,8 +6,7 @@ export interface User {
   name: string;
 }
 
-// Repository layer is read-through
-// And you will have this layer somewhere anyway (Unless you put it to main....)
+// Read-through sample
 export class UserRepository {
   constructor(
     private db: Database,
