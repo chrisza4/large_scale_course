@@ -14,7 +14,7 @@ const sql = new SQL(
 // +------+--------+   | 4  | gizmo   | 5.00   |       +---------+--------+-------+
 // picked at random     +----+---------+--------+       snapshot on disk, stale until
 // when seeding orders  live rows, source of truth      REFRESH MATERIALIZED VIEW runs
-init();
+await init();
 
 console.log("1) Raw aggregation over the orders table:");
 console.time("raw query");
