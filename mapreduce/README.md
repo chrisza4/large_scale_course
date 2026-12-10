@@ -20,19 +20,19 @@ Below is a diagram
 
 https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/?utm_source=chatgpt.com
 
-## Excersise
+## Exercise
 
 There are one exercise, fill in map() and reduce() in the code.
 
-Rust: excersise.rs
-TypeScript: excersise.ts
+Rust: exercise.rs
+TypeScript: exercise.ts
 
 ### Run the Rust exercise tests
 
 From the `mapreduce` directory:
 
 ```sh
-cargo test --bin excersise
+cargo test --bin exercise
 ```
 
 ## Run the TypeScript exercise tests
@@ -41,5 +41,5 @@ From the `mapreduce` directory, install dependencies and run the tests with Bun:
 
 ```sh
 bun install
-bun test excersise.test.ts
+bun test exercise.test.ts
 ```
