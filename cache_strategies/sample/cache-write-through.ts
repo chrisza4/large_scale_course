@@ -10,7 +10,6 @@ export class Cache {
       return this.cache.get(id) || null;
     }
     const user = await this.datasource.read(id);
-    this.cache.set(id, user);
     return user;
   }
 
@@ -22,7 +21,6 @@ export class Cache {
     this.cache.set(user.id, user);
 
     // Statement: It is very important to write to datasource before cache
-    // Question: Why?
   }
 }
 
