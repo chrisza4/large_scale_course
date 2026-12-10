@@ -1,12 +1,14 @@
-use mapreduce::{analyze_file, parallelism, positive_arg};
+use mapreduce::analyze_log_map_reduce;
+
+const LOG_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/log");
+const CHUNK_SIZE: usize = 1_000;
+const WORKERS: usize = 4;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut args = std::env::args().skip(1);
-    let path = args.next().unwrap_or_else(|| format!("{}/log", env!("CARGO_MANIFEST_DIR")));
-    let chunk_size = positive_arg(args.next(), 1_000)?;
-    let workers = positive_arg(args.next(), parallelism())?;
-    let counts = analyze_file(path, chunk_size, workers).await?;
+    let path = std::env::args().nth(1).unwrap_or_else(|| LOG_PATH.to_owned());
+    let log = tokio::fs::read_to_string(path).await?;
+    let counts = analyze_log_map_reduce(&log, CHUNK_SIZE, WORKERS).await?;
     println!("{}", serde_json::to_string_pretty(&counts)?);
     Ok(())
 }

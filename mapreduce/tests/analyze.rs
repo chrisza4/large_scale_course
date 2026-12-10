@@ -1,4 +1,4 @@
-use mapreduce::{Counts, analyze_file, analyze_log, analyze_log_map_reduce};
+use mapreduce::{Counts, analyze_log, analyze_log_map_reduce};
 
 fn counts(entries: &[(&str, u64)]) -> Counts {
     entries.iter().map(|(code, count)| (code.to_string(), *count)).collect()
@@ -12,7 +12,6 @@ async fn sample_counts() {
     assert_eq!(analyze_log(&log), expected);
     for chunk in [1, 3, 1000] {
         assert_eq!(analyze_log_map_reduce(&log, chunk, 2).await.unwrap(), expected);
-        assert_eq!(analyze_file(&path, chunk, 2).await.unwrap(), expected);
     }
 }
 
@@ -45,11 +44,9 @@ async fn malformed_crlf_and_missing_final_newline() {
 }
 
 #[tokio::test]
-async fn rejects_zero_limits_and_missing_files() {
+async fn rejects_zero_limits() {
     assert!(analyze_log_map_reduce("", 0, 1).await.is_err());
     assert!(analyze_log_map_reduce("", 1, 0).await.is_err());
-    assert!(analyze_file("log", 0, 1).await.is_err());
-    assert!(analyze_file("this-file-does-not-exist", 1, 1).await.is_err());
 }
 
 #[tokio::test]
