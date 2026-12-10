@@ -120,54 +120,14 @@ async fn work(
 
 // Map: Guarantee each map have only one province, but one province can be in multiple worker
 fn map(input: ProvinceChunk) -> io::Result<PartialResult> {
-    let mut counts = HashMap::<String, u32>::new();
-    for ballot in input.ballots {
-        let total = counts.entry(ballot.candidate_id).or_default();
-        *total += 1
-    }
-    Ok(PartialResult {
-        province: input.province,
-        counts,
-    })
+    todo!("to be implemented")
 }
 
-// # Reduce — merge all chunks before selecting each province's winner.
 fn reduce(
     results: Vec<PartialResult>,
     candidates: &HashMap<String, Candidate>,
 ) -> io::Result<ElectionResult> {
-    let mut provinces = HashMap::<String, HashMap<String, u32>>::new();
-    for result in results {
-        let totals = provinces.entry(result.province).or_default();
-        for (id, count) in result.counts {
-            if !candidates.contains_key(&id) {
-                return Err(invalid(format!("unknown candidate: {id}")));
-            }
-            let total = totals.entry(id).or_default();
-            *total = total
-                .checked_add(count)
-                .ok_or_else(|| invalid("vote count exceeds u32"))?;
-        }
-    }
-    let mut winners = ElectionResult::new();
-    for (province, counts) in provinces {
-        let Some((id, &count)) = counts.iter().max_by_key(|(_, count)| *count) else {
-            continue;
-        };
-        if counts.values().filter(|&&total| total == count).count() > 1 {
-            return Err(invalid(format!("tied winner in province: {province}")));
-        }
-        let candidate = &candidates[id];
-        winners.insert(
-            province,
-            Winner {
-                winner: candidate.name.clone(),
-                party: candidate.party.clone(),
-                counts: count,
-            },
-        );
-    }
-    Ok(winners)
+    todo!("to be implemented")
 }
 
 pub async fn election_pipeline(

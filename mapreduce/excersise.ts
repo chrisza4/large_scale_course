@@ -154,43 +154,14 @@ export async function work(
 // # Map — guarantee to have data of one single province
 // But one province can be map to multiple workers
 export function map(input: ProvinceChunk): PartialResult {
-  const counts: CandidateVoteCounts = Object.create(null);
-  for (const ballot of input.ballots)
-    counts[ballot.candidate_id] = (counts[ballot.candidate_id] ?? 0) + 1;
-  return { province: input.province, counts };
+  throw Error("Not implemented");
 }
 
 export function reduce(
   results: PartialResult[],
   candidateInput: string,
 ): ElectionResult {
-  const candidates = new Map(
-    parseLines<Candidate>(candidateInput, [
-      "candidate_id",
-      "name",
-      "party",
-    ]).map((candidate) => [candidate.candidate_id, candidate]),
-  );
-  const totals = new Map<string, CandidateVoteTally>();
-  for (const { province, counts } of results) {
-    if (!totals.has(province)) totals.set(province, new Map());
-    const tally = totals.get(province)!;
-    for (const [id, count] of Object.entries(counts)) {
-      if (!candidates.has(id)) throw new Error(`unknown candidate: ${id}`);
-      tally.set(id, (tally.get(id) ?? 0) + count);
-    }
-  }
-  const winners: ElectionResult = Object.create(null);
-  for (const [province, tally] of totals) {
-    const ranked = [...tally].sort((a, b) => b[1] - a[1]);
-    if (!ranked.length) continue;
-    const [id, counts] = ranked[0]!;
-    if (ranked[1]?.[1] === counts)
-      throw new Error(`tied winner in province: ${province}`);
-    const candidate = candidates.get(id)!;
-    winners[province] = { winner: candidate.name, party: candidate.party, counts };
-  }
-  return winners;
+  throw new Error("not implemented");
 }
 
 export async function main(
