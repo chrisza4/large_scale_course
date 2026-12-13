@@ -8,50 +8,27 @@
 #include <pthread.h>
 #endif
 
-// CAS is the atomic primitive used by this spin mutex.
-static bool compare_and_swap(volatile int64_t *ptr, int64_t expected, int64_t desired) {
-    int64_t old = expected;
-#if defined(__aarch64__)
-    // Requires ARMv8.1-A or later (LSE).
-    __asm__ volatile (
-        "casal %[old], %[desired], [%[ptr]]"
-        : [old]     "+r" (old)
-        : [desired] "r"  (desired),
-          [ptr]     "r"  (ptr)
-        : "memory"
-    );
-#elif defined(__x86_64__)
-    __asm__ volatile (
-        "lock cmpxchgq %[desired], %[value]"
-        : "+a" (old), [value] "+m" (*ptr)
-        : [desired] "r" (desired)
-        : "memory", "cc"
-    );
-#else
-#error "Use GCC/Clang in GNU mode targeting ARM64 (LSE) or x86-64."
-#endif
-    return old == expected;
-}
+#include "atomic.h"
 
-static void cas_mutex_lock(volatile int64_t *m) {
+// CAS is the atomic primitive used by this spin mutex.
+static void cas_mutex_lock(int64_t *m) {
     while (!compare_and_swap(m, 0, 1))
         ;
 }
 
-static void cas_mutex_unlock(volatile int64_t *m) {
-    // Release publishes counter updates before another thread takes the lock.
-#if defined(__aarch64__)
-    __asm__ volatile ("stlr %x[zero], [%[ptr]]"
-                      : : [zero] "r" ((int64_t)0), [ptr] "r" (m) : "memory");
-#elif defined(__x86_64__)
-    __asm__ volatile ("movq $0, %0" : "=m" (*m) : : "memory");
-#endif
+static void cas_mutex_unlock(int64_t *m) {
+    // Not totally correct: this plain store does not provide release ordering.
+    // The compiler or CPU may make the unlock visible before protected writes,
+    // so another thread could acquire the lock but still read old data.
+    // A correct mutex needs release on unlock and acquire on lock.
+    // Further reading: https://en.cppreference.com/w/c/atomic/memory_order.html
+    *m = 0;
 }
 
 #define ITERATIONS 100000
 
-_Alignas(8) static volatile int64_t g_mutex = 0;
-static volatile int64_t g_counter = 0;
+_Alignas(8) static int64_t g_mutex = 0;
+static int64_t g_counter = 0;
 
 #ifdef _WIN32
 static DWORD WINAPI worker(LPVOID arg) {

@@ -6,11 +6,11 @@ TARGETS = cas mutex
 
 all: $(TARGETS)
 
-cas: cas.c
-	$(CC) $(CFLAGS) -o $@ $<
+cas: cas.c atomic.S atomic.h
+	$(CC) $(CFLAGS) -o $@ cas.c atomic.S
 
-mutex: mutex.c
-	$(CC) $(CFLAGS) -pthread -o $@ $<
+mutex: mutex.c atomic.S atomic.h
+	$(CC) $(CFLAGS) -pthread -o $@ mutex.c atomic.S
 
 run: run-cas run-mutex
 
